@@ -1,6 +1,6 @@
 [project]
 name = "harness-demo"
-version = "0.1.0"
+version = "0.3.0"
 description = "Agents talking to agents under a harness: mounted tool surfaces, independent review, scoring lanes, receipts and gates."
 readme = "README.md"
 license = { text = "MIT" }

@@ -12,11 +12,12 @@ a **receipt**, and halted jobs wait for a **human in the lead**.
 Runs with one command, no API key, on a deterministic mock model.
 
 ```bash
-make test                          # 41 unit tests
+make test                          # 86 unit tests
 make demo CASE=knife_clear         # auto lane, takedown, receipt
 make demo CASE=alcohol_empty_bottle
 make approve JOB=<job id printed above>
 make demo CASE=injection           # prompt injection meets an unmounted tool
+make audit JOB=<job id>            # re-check a receipt: integrity, score, lane, writes
 make eval                          # golden-set gate, per-subclass precision/recall
 make replay DRIFT=1                # action-rate alarm disables the auto lane
 make view JOB=<job id>             # receipt as a timeline
@@ -85,11 +86,12 @@ Same harness, same receipts and queue as the CLI; the view always uses the mock 
 | 3 | **Runtime policy check** | Every call → `policy_check(principal, tool, args, ctx)` → `allow` / `deny` / `require_human`. Write allowlist, job-listing scope, call cap (6 for the collector), job budget. Refusals go in the receipt. | `tools/policy_check.py`, `tools/write_allowlist.yaml` |
 | 4 | **Scoring engine** | `score = confidence − w·exposure − w·blast_radius − w·novelty`; **auto** if ≥ 0.90 and reversible, **human** if 0.70–0.90 or irreversible, **halt** if < 0.70 or the verifier disagrees. The business owns the dial. | `harness/scoring.py`, `config/lanes.yaml` |
 | 5 | **Independent verifier** | Different prompt, its own policy lookup, evidence only (never sees the decider's verdict), configurable different model (`VERIFIER_MODEL`). Disagreement halts the job. | `agents/verifier.py`, `prompts/verifier.md` |
-| 6 | **Receipts** | `receipts/<job_id>.json`: principals, mounted tools, tool calls (allowed and refused), context ids and token counts, prompt versions, model ids, both verdicts with schema results, score, lane, action, human decision, timeline, bus log, one-line summary. | `harness/receipts.py` |
+| 6 | **Receipts** | `receipts/<job_id>.json`: principals, mounted tools, tool calls (allowed and refused), context ids and token counts, prompt versions, model ids, both verdicts with schema results, score, lane, action, human decision, timeline, bus log, one-line summary, and a SHA-256 over all of it. Written atomically. | `harness/receipts.py` |
 | 7 | **Golden-set gate** | 60 synthetic cases, per-subclass precision/recall, exits nonzero below 0.85 precision. | `eval/run_eval.py`, `eval/golden.jsonl`, `config/gates.yaml` |
 | 8 | **Action-rate alarm** | 500-listing replay. If the rolling takedown rate moves more than 2× from baseline, the alarm fires and the auto lane is disabled. | `harness/alarm.py`, `eval/replay.py`, `config/alarms.yaml` |
 | 9 | **Model swap test** | `MODEL=mock\|openai\|anthropic\|ollama`: same prompts, same schema, same golden set. | `harness/models/`, `config/models.yaml` |
 | 10 | **Human in the lead** | Halted and human-lane jobs go to an append-only queue; `make approve JOB=...` resolves one, and `policy_check` records who approved the write. | `harness/human.py`, `harness/cli.py` |
+| 11 | **Receipt audit** | `make audit JOB=...` re-derives what can be re-derived from the document: the digest, both verdicts against the schema, the score from its own components, the lane that score produces, every write against an `allow` in scope, the mounted surface, the caps and the ledger. Exit 1 on any failed check, `--json` for a pipeline. | `harness/audit.py`, `harness/cli.py` |
 
 Extras from the idea list:
 
@@ -169,6 +171,34 @@ the reference run) until the rolling takedown rate crosses 2× baseline at job 2
 fires and every later job goes to a human. Defense in depth: per-job gates catch the obvious
 cases, the alarm catches the trend.
 
+## Auditing a receipt
+
+A receipt is written for someone who did not run the job. `make audit JOB=...` reads one back and
+re-derives what the document itself can still prove:
+
+```bash
+make audit JOB=latest                             # table, exit 1 if a check fails
+make audit JOB=latest CASEFILE=demo/cases/knife_clear.json
+make audit JOB=latest JSON=1                      # machine-readable, for a pipeline
+```
+
+| Check | What it re-derives |
+|---|---|
+| `integrity` | the SHA-256 in the `integrity` block still matches every other field |
+| `verdicts` | both verdicts still validate against `schemas/verdict.json` |
+| `score` | the score recomputed from its own components and the lane weights |
+| `lane` | the lane those rules produce, compared with the lane recorded |
+| `writes` | every write backed by an `allow` for the same tool, inside the job's listing |
+| `surface` | no `allow` names a tool that was not mounted for that principal |
+| `caps` | no principal over its own `max_calls`, nothing over the job budget |
+| `ledger` | `denied` matches the refused calls and the sequence numbers are contiguous |
+| `input_hash` | with `CASEFILE=`, the listing hash still matches the case |
+
+Each check reports `pass`, `fail` or `skip`; `skip` is not a pass. Edit a verdict, a tool decision
+or the lane, and the digest no longer matches; recompute the digest and the semantic checks still
+disagree with the document. A job run under a lanes override (the `NOVELTY=0` replay) records that
+version, so the score check says `skip` and names it rather than guessing with the wrong weights.
+
 ## Layout
 
 ```
@@ -180,14 +210,14 @@ tools/        registry.py (mounted surfaces) · policy_check.py · write_allowli
 context/      assemble.py (scoped context, PII masking, token budgets)
 schemas/      verdict.json · collector_plan.json
 prompts/      versioned, model-agnostic prompts
-harness/      scoring, alarm, receipts, human queue, models/, viewer, cli
+harness/      scoring, alarm, receipts (+ integrity), audit, human queue, models/, viewer, cli
 data/         synthetic policy rules · 200 synthetic precedents
 eval/         golden.jsonl (60) · run_eval.py · replay.py · synth.py (seeded generator)
 demo/         run_demo.sh · cases/*.json
 receipts/     one JSON per job (generated, gitignored)
 human/        queue.jsonl (generated, gitignored)
 docs/         architecture.md
-tests/        41 unit tests
+tests/        86 unit tests
 ```
 
 Regenerate the synthetic data with `uv run python -m eval.synth --write` (seeded, so the

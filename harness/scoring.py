@@ -23,7 +23,13 @@ class Score:
 
 
 def novelty_from_precedents(hits: list[dict], action: str, saturation: float = 0.6) -> float:
-    """1.0 = nothing like this has been decided before; 0.0 = a close precedent took the same action."""
+    """1.0 = nothing like this has been decided before; 0.0 = a close precedent took the same action.
+
+    `saturation` is the similarity at which novelty reaches zero; it divides, so zero (or negative)
+    is refused instead of raising a bare ZeroDivisionError from inside the score.
+    """
+    if saturation <= 0:
+        raise ValueError(f"saturation must be > 0, got {saturation!r}")
     same = [h["similarity"] for h in hits if h.get("action") == action]
     top = max(same, default=0.0)
     return round(max(0.0, 1.0 - min(1.0, top / saturation)), 3)

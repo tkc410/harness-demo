@@ -12,6 +12,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 
+from harness.config import JOB_BUDGET
 from tools import policy_check
 from tools.stubs import TOOLS
 
@@ -27,7 +28,7 @@ class JobLedger:
     """Per-job state shared by all surfaces: tool-call log, budget, lane, human approval."""
     job_id: str
     listing_id: str
-    budget_remaining: int = 20
+    budget_remaining: int = JOB_BUDGET
     lane: str | None = None
     human_approved: dict | None = None
     calls: list[dict] = field(default_factory=list)

@@ -67,6 +67,10 @@ def main(argv=None) -> int:
         console.print(f"[red]model unavailable:[/red] {e}")
         return 2
     cases = load_golden(g["golden"])
+    if not cases:
+        console.print(f"[red]golden set is empty:[/red] {g['golden']} has no cases, so there is nothing "
+                      f"to gate. Regenerate it with `uv run python -m eval.synth --write`.")
+        return 2
     console.rule(f"[b]golden-set gate: {len(cases)} cases, decider={model.label}, verifier={vmodel.label}[/b]")
     rows = asyncio.run(evaluate(cases, model, vmodel))
 

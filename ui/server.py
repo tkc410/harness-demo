@@ -141,11 +141,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"eval": pick("eval-mock.json"), "replay": pick("replay-summary.json")})
         except FileNotFoundError as e:
             return self._json(404, {"error": str(e)})
+        except receipts.ReceiptCorrupt as e:
+            return self._json(422, {"error": str(e)})
         self._json(404, {"error": "not found"})
 
     def do_POST(self):
         path = urlparse(self.path).path
-        length = int(self.headers.get("Content-Length") or 0)
+        raw_len = self.headers.get("Content-Length") or "0"
+        try:
+            length = int(raw_len)
+        except ValueError:
+            return self._json(400, {"error": f"Content-Length must be a number, got {raw_len!r}"})
+        if length < 0:
+            return self._json(400, {"error": f"Content-Length must be >= 0, got {length}"})
         if length > 4096:
             return self._json(413, {"error": "request too large"})
         try:
