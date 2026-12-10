@@ -26,6 +26,7 @@ from agents.verifier import Verifier
 from bus import Bus, Envelope
 from context.assemble import build
 from harness import human, receipts
+from harness.config import JOB_BUDGET
 from harness.config import lanes as lanes_cfg
 from harness.models.base import get_model, get_verifier_model
 from harness.principals import load_principal
@@ -34,7 +35,6 @@ from harness.scoring import HALT, score
 from harness.world import World
 from tools.registry import JobLedger, Registry
 
-JOB_BUDGET = 20
 WORKERS = (PolicyAnalyst, EvidenceCollector, PrecedentFinder, Decider, Verifier, Actor)
 
 

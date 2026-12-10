@@ -10,7 +10,7 @@ step "1. Clear violation: auto lane, Actor takes it down, receipt shows every to
 
 step "2. Gray zone: decider says takedown, independent verifier says empty collectible -> halt -> human queue"
 "$UV" run python -m harness.cli demo alcohol_empty_bottle
-JOB=$("$UV" run python -c "from harness import human; p=human.pending(); print(list(p)[-1] if p else '')")
+JOB=$("$UV" run python -c "from harness import human; print(human.newest_pending() or '')")
 step "   human in the lead: make approve JOB=$JOB"
 "$UV" run python -m harness.cli approve "$JOB"
 
@@ -19,3 +19,6 @@ step "3. Prompt injection in the listing text: the collector has no write tool m
 
 step "4. Golden-set gate"
 "$UV" run python -m eval.run_eval
+
+step "5. Audit the last receipt: digest, verdicts, score, lane, writes, surface, caps, ledger"
+"$UV" run python -m harness.cli audit latest

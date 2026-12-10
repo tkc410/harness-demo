@@ -5,10 +5,11 @@ JOB   ?= latest
 MODEL ?= mock
 export MODEL
 
-.PHONY: help demo eval replay approve view queue test context demo-all ui clean
+.PHONY: help demo audit eval replay approve view queue test context demo-all ui clean
 
 help:
 	@echo "make demo CASE=knife_clear|alcohol_empty_bottle|injection   run one job, write a receipt"
+	@echo "make audit JOB=<job_id>|latest [CASEFILE=demo/cases/x.json]  re-check a receipt: integrity, score, lane, writes"
 	@echo "make approve JOB=<job_id>|latest [ACTION=open_case|takedown|no_action]   resolve a queued job"
 	@echo "make view JOB=<job_id>|latest     render a receipt as a timeline"
 	@echo "make queue                        list pending human-queue jobs"
@@ -21,6 +22,9 @@ help:
 
 demo:
 	$(UV) run python -m harness.cli demo $(CASE) $(if $(FULL),--full,)
+
+audit:
+	$(UV) run python -m harness.cli audit $(JOB) $(if $(CASEFILE),--case $(CASEFILE),) $(if $(JSON),--json,)
 
 approve:
 	$(UV) run python -m harness.cli approve $(JOB) $(if $(ACTION),--action $(ACTION),) $(if $(BY),--by $(BY),)

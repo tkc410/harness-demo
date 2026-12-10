@@ -87,15 +87,28 @@ async def replay(n: int, drift_from: int | None, provider: str | None, novelty: 
             "model": base_m.label}
 
 
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not an integer: {text!r}") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be >= 1, got {value}")
+    return value
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("-n", type=int, default=500)
+    ap.add_argument("-n", type=_positive_int, default=500, help="number of listings (>= 1)")
     ap.add_argument("--drift", action="store_true", help="simulate a bad model update mid-stream")
-    ap.add_argument("--drift-from", type=int, default=200)
+    ap.add_argument("--drift-from", type=_positive_int, default=200)
     ap.add_argument("--no-novelty", action="store_true", help="set the novelty weight to 0 for this run")
     ap.add_argument("--model", default=os.environ.get("MODEL") or None)
     args = ap.parse_args(argv)
     drift_from = args.drift_from if args.drift else None
+    if drift_from is not None and drift_from > args.n:
+        ap.error(f"--drift-from {drift_from} is past the end of the run (-n {args.n}); "
+                 f"the drift would never happen and the summary would record it as if it had")
     console.rule(f"[b]replay {args.n} synthetic listings"
                  + (f", drift injected at job {drift_from}" if drift_from else "")
                  + (", novelty penalty OFF" if args.no_novelty else "") + "[/b]")

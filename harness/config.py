@@ -10,6 +10,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# Tool calls a single job may make in total. Shared by the runner, the approval path (which starts a
+# fresh ledger) and the receipt audit, so the three cannot drift apart.
+JOB_BUDGET = 20
+
 
 def path(*parts: str) -> Path:
     return ROOT.joinpath(*parts)

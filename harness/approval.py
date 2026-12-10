@@ -54,14 +54,15 @@ def approve(job: str, action: str | None = None, by: str | None = None) -> dict:
     """Resolve one pending job. Raises ApprovalError if it is not pending."""
     try:
         r = receipts.load(job)
-    except FileNotFoundError as e:
+    except (FileNotFoundError, receipts.ReceiptCorrupt) as e:
         raise ApprovalError(str(e)) from e
+    pend = human.pending()
     if job in ("", "latest"):
-        pend = human.pending()
-        if not pend:
+        newest = human.newest_pending()
+        if newest is None:
             raise ApprovalError("human queue is empty")
-        r = receipts.load(list(pend)[-1])
-    if r["job_id"] not in human.pending():
+        r = receipts.load(newest)
+    if r["job_id"] not in pend:
         h = r.get("human") or {}
         state = f"already {h['decision']} ({h['action']}) by {h['by']}" if h.get("decision") else f"lane={r.get('lane')}"
         raise ApprovalError(f"{r['job_id']} is not pending in human/queue.jsonl: {state}")

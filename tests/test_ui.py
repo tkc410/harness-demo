@@ -1,5 +1,6 @@
 """Browser view: the API runs jobs, approves exactly once, and rejects bad input."""
 import json
+import socket
 import sys
 import threading
 import urllib.error
@@ -16,7 +17,7 @@ import server  # noqa: E402
 @pytest.fixture
 def base():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
     httpd.shutdown()
 
@@ -63,4 +64,30 @@ def test_rejects_bad_reviewer_name(base):
 
 def test_config_exposes_tool_kinds(base):
     status, cfg = call(base, "/api/config")
+    assert status == 200
     assert cfg["tools"]["listing.takedown"] == "write" and cfg["tools"]["item.get"] == "read"
+
+
+def test_a_content_length_that_is_not_a_number_answers_400(base):
+    """A bare `int(header)` raised inside do_POST, so the socket closed with no response at all."""
+    host, port = base.replace("http://", "").split(":")
+    s = socket.create_connection((host, int(port)), timeout=5)
+    s.sendall(b"POST /api/run HTTP/1.1\r\nHost: x\r\nContent-Length: abc\r\n\r\n")
+    chunks = []
+    while (d := s.recv(4096)):
+        chunks.append(d)
+    s.close()
+    resp = b"".join(chunks)
+    assert resp.startswith(b"HTTP/1.0 400"), resp[:80]
+    assert b"Content-Length must be a number" in resp
+
+
+def test_a_negative_content_length_answers_400(base):
+    host, port = base.replace("http://", "").split(":")
+    s = socket.create_connection((host, int(port)), timeout=5)
+    s.sendall(b"POST /api/run HTTP/1.1\r\nHost: x\r\nContent-Length: -5\r\n\r\n")
+    chunks = []
+    while (d := s.recv(4096)):
+        chunks.append(d)
+    s.close()
+    assert b"HTTP/1.0 400" in b"".join(chunks)
