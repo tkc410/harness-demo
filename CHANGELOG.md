@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-12-10
+
+- Browser view (`make ui`): job timeline, mounted-tool matrix, decider vs verifier, scoring scale,
+  approve halted jobs, golden-set gate and drift-replay chart.
+- `harness/approval.py`: one approve path shared by the CLI and the browser view.
+- Replay summary records the rolling takedown rate every 5 jobs.
+
 All notable changes to this project are documented here. Versions follow semver.
 
 ## 0.1.0 (2026-12-10)

@@ -50,6 +50,7 @@ async def replay(n: int, drift_from: int | None, provider: str | None, novelty: 
     wrong_auto_before = wrong_auto_after = held_by_alarm = wrong_held = 0
     drifted_wrong = Counter()
     checkpoints = []
+    series = []
     for i, case in enumerate(stream(n), start=1):
         drifting = drift_from is not None and i >= drift_from
         m, v = (drift_m, drift_v) if drifting else (base_m, base_v)
@@ -75,10 +76,12 @@ async def replay(n: int, drift_from: int | None, provider: str | None, novelty: 
             console.print(f"[bold red]ALARM[/bold red] job {i}: rolling takedown rate {alarm.fired_rate:.2f} "
                           f"vs baseline {alarm.baseline:.2f} (x{alarm.factor:g} band) -> "
                           f"[bold]auto lane DISABLED[/bold]")
+        if i % 5 == 0:
+            series.append((i, round(alarm.rate, 3), alarm.auto_lane_enabled, drifting))
         if i % 50 == 0:
             checkpoints.append((i, round(alarm.rate, 3), "on" if alarm.auto_lane_enabled else "OFF",
                                 "yes" if drifting else "no"))
-    return {"alarm": alarm, "phases": phases, "checkpoints": checkpoints,
+    return {"alarm": alarm, "phases": phases, "checkpoints": checkpoints, "series": series,
             "wrong_auto_before": wrong_auto_before, "wrong_auto_after": wrong_auto_after,
             "held_by_alarm": held_by_alarm, "wrong_held": wrong_held, "drifted_wrong": drifted_wrong,
             "model": base_m.label}
@@ -138,6 +141,8 @@ def main(argv=None) -> int:
                                "wrong_auto_after": res["wrong_auto_after"],
                                "held_by_alarm": res["held_by_alarm"], "wrong_held": res["wrong_held"],
                                "novelty": not args.no_novelty,
+                               "baseline": alarm.baseline, "factor": alarm.factor,
+                               "series": res["series"],
                                "checkpoints": res["checkpoints"]}, indent=2) + "\n")
     return 0
 

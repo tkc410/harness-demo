@@ -42,66 +42,13 @@ def cmd_demo(args) -> int:
     return 0
 
 
-async def _approve(r: dict, action: str, by: str) -> dict:
-    from agents.actor import Actor
-    from agents.base import spawn
-    from bus import Bus, Envelope
-    from harness.world import World
-    from tools.registry import JobLedger, Registry
-
-    at = human.now()
-    ledger = JobLedger(job_id=r["job_id"], listing_id=r["listing_id"], lane=r["lane"],
-                       human_approved={"by": by, "at": at, "action": action}, step="human_approval")
-    registry = Registry(World.minimal(r["listing_id"]), ledger)
-    bus = Bus(budget_source=lambda: ledger.budget_remaining)
-    spawn(Actor, registry=registry, bus=bus)
-    d = (r.get("decider") or {}).get("output") or {}
-    env = Envelope(job_id=r["job_id"], principal=f"human:{by}", step="human_approval",
-                   budget_remaining=ledger.budget_remaining, sender="human",
-                   payload={"action": action, "listing_id": r["listing_id"], "citations": d.get("citations", []),
-                            "reason": f"human decision by {by}; was: {r['human'].get('reason', '')}",
-                            "lane": r["lane"]})
-    reply = (await bus.request("task.actor", env)).payload
-    offset = len(r.get("tool_calls", []))
-    for c in ledger.calls:
-        c["seq"] += offset
-    r["tool_calls"] = r.get("tool_calls", []) + ledger.calls
-    r["denied"] = [c for c in r["tool_calls"] if c["decision"] != "allow"]
-    r["writes"] = r.get("writes", []) + registry.world.writes
-    r["action"] = {k: reply.get(k) for k in ("requested", "status", "tool", "result")}
-    r["human"] |= {"decision": "approved", "action": action, "by": by, "at": at}
-    t = (r["timeline"][-1]["t_ms"] if r.get("timeline") else 0.0)
-    r.setdefault("timeline", []).append({"t_ms": t, "step": "human_approval", "agent": f"human:{by}",
-                                         "event": "human_approval", "detail": f"approved action '{action}'"})
-    r["timeline"].append({"t_ms": t, "step": "human_approval", "agent": "actor", "event": reply["status"],
-                          "detail": f"{action} ({reply.get('tool') or 'audit only'})"})
-    return r
-
-
 def cmd_approve(args) -> int:
+    from harness.approval import ApprovalError, approve
     try:
-        r = receipts.load(args.job)
-    except FileNotFoundError as e:
-        console.print(f"[red]{e}[/red]")
-        return 2
-    if args.job in ("", "latest"):
-        pend = human.pending()
-        if not pend:
-            console.print("[yellow]human queue is empty[/yellow]")
-            return 1
-        r = receipts.load(list(pend)[-1])
-    if r["job_id"] not in human.pending():
-        h = r.get("human") or {}
-        state = f"already {h['decision']} ({h['action']}) by {h['by']}" if h.get("decision") else f"lane={r.get('lane')}"
-        console.print(f"[yellow]{r['job_id']} is not pending in human/queue.jsonl[/yellow]: {state}")
+        r = approve(args.job, args.action, args.by)
+    except ApprovalError as e:
+        console.print(f"[yellow]{e}[/yellow]")
         return 1
-    d = (r.get("decider") or {}).get("output") or {}
-    action = args.action or ("open_case" if r["lane"] == "halt" else d.get("action", "open_case"))
-    by = args.by or os.environ.get("REVIEWER", "human_reviewer")
-    r = asyncio.run(_approve(r, action, by))
-    receipts.write(r)
-    human.resolve(r["job_id"], {"decision": "approved", "action": action, "by": by,
-                                "result": r["action"].get("status")})
     console.rule(f"[b]human approval: {r['job_id']}[/b]")
     from harness.viewer import outcome_panel
     console.print(outcome_panel(r))

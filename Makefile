@@ -5,7 +5,7 @@ JOB   ?= latest
 MODEL ?= mock
 export MODEL
 
-.PHONY: help demo eval replay approve view queue test context demo-all clean
+.PHONY: help demo eval replay approve view queue test context demo-all ui clean
 
 help:
 	@echo "make demo CASE=knife_clear|alcohol_empty_bottle|injection   run one job, write a receipt"
@@ -17,6 +17,7 @@ help:
 	@echo "make context CASE=...             context-assembly token budget per agent"
 	@echo "make demo-all                     the 90-second script (demo/run_demo.sh)"
 	@echo "make test                         unit tests"
+	@echo "make ui                           browser view on http://127.0.0.1:8766"
 
 demo:
 	$(UV) run python -m harness.cli demo $(CASE) $(if $(FULL),--full,)
@@ -44,6 +45,9 @@ demo-all:
 
 test:
 	$(UV) run pytest -q
+
+ui:
+	$(UV) run python ui/server.py
 
 clean:
 	rm -f receipts/*.json human/queue.jsonl

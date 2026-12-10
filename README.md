@@ -37,6 +37,24 @@ deterministic mock by default. The point is the **harness** around the model: wh
 allowed to touch, who checks its work, which decisions run without a person, and what record
 each decision leaves.
 
+
+## Browser view
+
+```bash
+make ui        # http://127.0.0.1:8766
+```
+
+- **Jobs:** run a case and see the whole job on one page: the listing (prompt injections highlighted),
+  the outcome and lane, the flow through every agent, decider vs verifier side by side, the scoring
+  engine on its halt / human / auto scale, the mounted tool surface as an agent × tool matrix (refused
+  attempts marked), every tool call with its policy check, the timeline, context budgets and the receipt.
+  Halted jobs show an **Approve** form: you are the human in the lead.
+- **Gate & drift:** run the golden-set gate (per-subclass precision against the 0.85 bar) and the
+  500-listing replay, with a chart of the rolling takedown rate, the bad model update and the moment
+  the action-rate alarm disables the auto lane.
+
+Same harness, same receipts and queue as the CLI; the view always uses the mock model.
+
 ## The 90-second demo
 
 `make demo-all` runs the whole script (`demo/run_demo.sh`).
