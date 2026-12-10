@@ -1,0 +1,5 @@
+decider:
+  description: Extracts a structured verdict (schemas/verdict.json). No tools.
+  tools: []
+  max_calls: 0
+  writes: false

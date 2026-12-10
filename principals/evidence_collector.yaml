@@ -1,0 +1,5 @@
+evidence_collector:
+  description: Gathers item and seller facts. Read-only, capped at 6 tool calls per job.
+  tools: [item.get, seller.get, price.history, image.describe]
+  max_calls: 6
+  writes: false

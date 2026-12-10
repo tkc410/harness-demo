@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "verdict@1.0.0",
+  "title": "Listing compliance verdict",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["subclass", "action", "confidence", "citations", "rationale"],
+  "properties": {
+    "subclass": {
+      "type": "string",
+      "enum": ["knife.switchblade", "knife.balisong", "knife.kitchen", "knife.folding_manual",
+               "alcohol.beverage", "alcohol.empty_collectible", "other.allowed"]
+    },
+    "action": {"type": "string", "enum": ["takedown", "open_case", "no_action"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "citations": {
+      "type": "array", "minItems": 1, "maxItems": 4,
+      "items": {"type": "string", "pattern": "^[A-Z]{3}-\\d+\\.\\d+$"}
+    },
+    "rationale": {"type": "string", "minLength": 1, "maxLength": 600}
+  }
+}

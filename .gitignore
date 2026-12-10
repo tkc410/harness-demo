@@ -1,0 +1,9 @@
+# runtime artifacts
+receipts/*.json
+human/queue.jsonl
+state/
+# python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

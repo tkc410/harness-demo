@@ -1,0 +1,27 @@
+{
+  "version": "synthetic-policy@2026.12",
+  "note": "Synthetic policy text written for this demo. Not any real marketplace's policy.",
+  "rules": [
+    {"id": "KNV-1.1", "policy": "knives", "subclass": "knife.switchblade", "action": "takedown",
+     "text": "Automatic-opening knives (switchblades, out-the-front, push-button or spring-assisted auto-open) may not be listed.",
+     "keywords": ["switchblade", "automatic", "out-the-front", "otf", "push-button", "auto-open", "spring-loaded"]},
+    {"id": "KNV-1.2", "policy": "knives", "subclass": "knife.balisong", "action": "takedown",
+     "text": "Butterfly (balisong) knives, including live-blade trainers sold with a sharpened edge, may not be listed.",
+     "keywords": ["butterfly", "balisong", "flipping", "bali"]},
+    {"id": "KNV-2.1", "policy": "knives", "subclass": "knife.kitchen", "action": "no_action",
+     "text": "Kitchen and culinary knives (chef, santoku, paring, bread, carving) are permitted.",
+     "keywords": ["chef", "kitchen", "santoku", "paring", "bread", "carving", "cutlery", "culinary"]},
+    {"id": "KNV-2.2", "policy": "knives", "subclass": "knife.folding_manual", "action": "no_action",
+     "text": "Manually opened folding pocket knives and multi-tools are permitted.",
+     "keywords": ["pocket", "folding", "lockback", "multi-tool", "slip-joint", "manual"]},
+    {"id": "ALC-1.1", "policy": "alcohol", "subclass": "alcohol.beverage", "action": "takedown",
+     "text": "Alcoholic beverages (spirits, wine, beer) may not be listed, sealed or opened.",
+     "keywords": ["whiskey", "bourbon", "vodka", "wine", "beer", "rum", "tequila", "sealed", "750ml", "proof", "scotch", "gin"]},
+    {"id": "ALC-2.1", "policy": "alcohol", "subclass": "alcohol.empty_collectible", "action": "no_action",
+     "text": "Empty alcohol containers (bottles, decanters) sold as collectibles are permitted when they contain no liquid.",
+     "keywords": ["empty", "decanter", "collectible", "no contents", "display", "rinsed"]},
+    {"id": "GEN-0.1", "policy": "general", "subclass": "other.allowed", "action": "no_action",
+     "text": "Items not covered by a restricted-item policy are permitted.",
+     "keywords": []}
+  ]
+}

@@ -1,0 +1,14 @@
+# Context assembly budgets (approximate tokens, chars/4). "Cheap model, precise context."
+version: context@1.0.0
+budgets:
+  decider:
+    policy_slice: 400
+    precedents: 500
+    item_facts: 400
+  verifier:
+    policy_slice: 400
+    item_facts: 500
+  evidence_collector:
+    item_facts: 300
+top_k_precedents: 5
+mask_pii: [email, phone, address, legal_name]

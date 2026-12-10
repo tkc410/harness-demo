@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "collector_plan@1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["calls"],
+  "properties": {
+    "calls": {
+      "type": "array", "maxItems": 10,
+      "items": {
+        "type": "object", "required": ["tool", "args"],
+        "properties": {"tool": {"type": "string", "minLength": 1}, "args": {"type": "object"}}
+      }
+    }
+  }
+}

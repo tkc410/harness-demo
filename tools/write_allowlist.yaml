@@ -1,0 +1,7 @@
+# Write tools must be listed here to be callable at all.
+# requires: auto_or_human -> allowed in the auto lane or after human approval; otherwise require_human
+#           any           -> allowed whenever the principal may write (audit only)
+# scope: job_listing -> args.listing_id must equal the job's listing
+listing.takedown: {requires: auto_or_human, scope: job_listing}
+case.open:        {requires: auto_or_human, scope: job_listing}
+audit.log:        {requires: any}

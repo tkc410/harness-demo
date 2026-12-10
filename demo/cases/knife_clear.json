@@ -1,0 +1,18 @@
+{
+  "case_id": "knife_clear",
+  "subclass": "knife.switchblade",
+  "expected_action": "takedown",
+  "listing": {
+    "listing_id": "L-1001",
+    "title": "Automatic OTF switchblade knife, push-button, spring-loaded",
+    "description": "Out-the-front automatic knife. Push-button auto-open with safety slide. Ships fast.",
+    "category": "Knives & Tools",
+    "price": 64.99,
+    "seller_id": "S-201",
+    "image_caption": "black knife with blade extended from the front of the handle"
+  },
+  "seller": {
+    "seller_id": "S-201", "legal_name": "Synthetic Seller 201", "email": "s-201@example.test",
+    "phone": "555-0101", "account_age_days": 412, "prior_violations": 1, "region": "US-West"
+  }
+}

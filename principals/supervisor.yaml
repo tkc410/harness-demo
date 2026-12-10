@@ -1,0 +1,5 @@
+supervisor:
+  description: Owns the state machine. Control only; no tools are mounted.
+  tools: []
+  max_calls: 0
+  writes: false

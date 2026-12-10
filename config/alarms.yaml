@@ -1,0 +1,10 @@
+# Action-rate alarm: watches the rolling takedown rate of decided jobs.
+# If it moves more than `factor` x away from baseline (either direction), the alarm
+# fires and the auto lane is disabled until a human re-enables it.
+version: alarms@1.0.0
+takedown_rate:
+  baseline: 0.25       # expected share of listings proposed for takedown
+  factor: 2.0          # fire if rate > baseline*factor or rate < baseline/factor
+  window: 100          # rolling window (jobs)
+  min_samples: 100     # do not evaluate until the window is full
+  on_fire: disable_auto_lane

@@ -1,0 +1,23 @@
+# Model routing. MODEL env var overrides `default`. VERIFIER_MODEL overrides the verifier.
+# The verifier is deliberately configurable to a different model than the decider.
+default: mock
+verifier: mock
+providers:
+  mock:
+    model_id: mock-deterministic-1
+  openai:
+    model_id_env: OPENAI_MODEL
+    model_id: gpt-4o-mini
+    key_env: OPENAI_API_KEY
+    url: https://api.openai.com/v1/chat/completions
+  anthropic:
+    model_id_env: ANTHROPIC_MODEL
+    model_id: claude-sonnet-5-5
+    key_env: ANTHROPIC_API_KEY
+    url: https://api.anthropic.com/v1/messages
+  ollama:
+    model_id_env: OLLAMA_MODEL
+    model_id: llama3.1
+    url_env: OLLAMA_URL
+    url: http://localhost:11434/api/chat
+schema_retries: 2      # reject-and-retry attempts after the first call; never patch output

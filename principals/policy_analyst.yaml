@@ -1,0 +1,5 @@
+policy_analyst:
+  description: Reads policy text and returns applicable subclass rules with citations.
+  tools: [policy.search]
+  max_calls: 3
+  writes: false

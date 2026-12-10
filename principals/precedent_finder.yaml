@@ -1,0 +1,5 @@
+precedent_finder:
+  description: kNN over past actions.
+  tools: [precedent.search]
+  max_calls: 2
+  writes: false

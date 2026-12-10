@@ -1,0 +1,5 @@
+verifier:
+  description: Independent review. Re-derives the verdict from evidence only, with its own policy lookup.
+  tools: [policy.search]
+  max_calls: 3
+  writes: false

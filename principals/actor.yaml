@@ -1,0 +1,5 @@
+actor:
+  description: Performs the write, only when the lane permits or a human approved.
+  tools: [listing.takedown, case.open, audit.log]
+  max_calls: 3
+  writes: true

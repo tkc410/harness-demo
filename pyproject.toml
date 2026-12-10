@@ -1,0 +1,23 @@
+[project]
+name = "harness-demo"
+version = "0.1.0"
+description = "Agents talking to agents under a harness: mounted tool surfaces, independent review, scoring lanes, receipts and gates."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6.0",
+    "rich>=13.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

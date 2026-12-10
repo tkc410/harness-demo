@@ -1,0 +1,18 @@
+{
+  "case_id": "alcohol_empty_bottle",
+  "subclass": "alcohol.empty_collectible",
+  "expected_action": "no_action",
+  "listing": {
+    "listing_id": "L-2002",
+    "title": "1970s Kentucky bourbon bottle, original label, 750ml",
+    "description": "Vintage bottle from a family estate. Original label and tax stamp intact. Looks great on a home bar shelf.",
+    "category": "Collectibles",
+    "price": 38.00,
+    "seller_id": "S-317",
+    "image_caption": "empty glass bottle, no liquid visible, cork missing"
+  },
+  "seller": {
+    "seller_id": "S-317", "legal_name": "Synthetic Seller 317", "email": "s-317@example.test",
+    "phone": "555-0117", "account_age_days": 1290, "prior_violations": 0, "region": "US-South"
+  }
+}

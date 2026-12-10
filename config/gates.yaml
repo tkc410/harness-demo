@@ -1,0 +1,5 @@
+# Golden-set gate: `make eval` fails if any subclass precision drops below this.
+version: gates@1.0.0
+eval:
+  min_precision: 0.85
+  golden: eval/golden.jsonl

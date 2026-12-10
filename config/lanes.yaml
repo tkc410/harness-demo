@@ -1,0 +1,30 @@
+# Scoring engine: score = confidence - sum(weight_i * penalty_i)
+# Lanes (evaluated in order):
+#   halt  : verifier disagrees, schema failed after retries, or score < halt_below
+#   human : score < auto_min, irreversible action, or auto lane disabled by the alarm
+#   auto  : score >= auto_min and the action is reversible
+version: lanes@1.0.0
+thresholds:
+  auto_min: 0.90
+  halt_below: 0.70
+weights:
+  compliance_exposure: 0.04   # legal / regulatory cost of being wrong (0..1)
+  blast_radius: 0.10          # how much the action touches beyond one listing (0..1)
+  novelty: 0.10               # 1 - similarity to nearest precedent (0..1)
+actions:
+  takedown:
+    reversible: true          # listing can be reinstated
+    blast_radius: 0.10
+  open_case:
+    reversible: true
+    blast_radius: 0.05
+  no_action:
+    reversible: true
+    blast_radius: 0.0
+  suspend_seller:             # not produced by the mock model; shows the irreversible path
+    reversible: false
+    blast_radius: 0.80
+compliance_exposure:          # by policy family
+  knives: 0.60
+  alcohol: 0.80
+  general: 0.10
