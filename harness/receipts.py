@@ -1,12 +1,28 @@
-"""Receipts: one JSON file per job in receipts/. The trace is the audit, not the chat log."""
+"""Receipts: one JSON file per job in receipts/. The trace is the audit, not the chat log.
+
+A receipt carries an `integrity` block: a SHA-256 over every other field of the document. That is
+what makes a receipt checkable by someone who did not run the job: edit one verdict, one tool
+decision or one score, and the digest no longer matches (`harness audit` recomputes it).
+
+Writes are atomic (temp file in the same directory + os.replace), so a job that dies mid-write
+leaves the previous receipt intact instead of a truncated JSON file.
+"""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 
 from harness.config import path
 
-RECEIPT_VERSION = "receipt@1.0.0"
+RECEIPT_VERSION = "receipt@1.1.0"
+INTEGRITY_ALGORITHM = "sha256"
+
+
+class ReceiptCorrupt(ValueError):
+    """The receipt file exists but is not readable as a receipt."""
 
 
 def receipts_dir() -> Path:
@@ -37,10 +53,36 @@ def summary_line(r: dict) -> str:
     return " | ".join(parts)
 
 
+def canonical_bytes(receipt: dict) -> bytes:
+    """Deterministic encoding of everything the digest covers (i.e. every field but `integrity`)."""
+    body = {k: v for k, v in receipt.items() if k != "integrity"}
+    return json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode()
+
+
+def digest(receipt: dict) -> str:
+    return f"{INTEGRITY_ALGORITHM}:" + hashlib.sha256(canonical_bytes(receipt)).hexdigest()
+
+
 def write(receipt: dict) -> Path:
+    receipt.pop("integrity", None)
     receipt["summary"] = summary_line(receipt)
+    receipt["integrity"] = {"algorithm": INTEGRITY_ALGORITHM, "digest": digest(receipt),
+                            "covers": "every field of this receipt except this block"}
     p = receipts_dir() / f"{receipt['job_id']}.json"
-    p.write_text(json.dumps(receipt, indent=2, default=str) + "\n")
+    body = json.dumps(receipt, indent=2, default=str) + "\n"
+    fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=f".{p.stem}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(body)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, p)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
     return p
 
 
@@ -63,4 +105,10 @@ def resolve(job: str) -> Path:
 
 
 def load(job: str) -> dict:
-    return json.loads(resolve(job).read_text())
+    p = resolve(job)
+    try:
+        return json.loads(p.read_text())
+    except json.JSONDecodeError as e:
+        raise ReceiptCorrupt(f"{p.name} is not valid JSON ({e.msg} at line {e.lineno}); "
+                             f"{p.stat().st_size} bytes on disk. A receipt is only written "
+                             f"atomically, so this file was edited or truncated outside the harness.") from e
